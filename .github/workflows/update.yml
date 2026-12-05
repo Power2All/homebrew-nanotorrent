@@ -1,0 +1,45 @@
+# Follows NanoTorrent's latest GitHub release: when it is newer than the cask,
+# writes the new version and the .dmg's sha256 and commits. Needs no secrets -
+# the release is public and the commit goes to this repo.
+#
+# GitHub switches a schedule off in a public repo after 60 days without any
+# activity there. The update commits count, so it only lapses if NanoTorrent
+# goes two months without a release; re-enable it under Actions if it does.
+
+name: Update cask
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Follow the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASK: Casks/nanotorrent.rb
+        run: |
+          set -euo pipefail
+          tag=$(gh release view -R Power2All/nanotorrent --json tagName -q .tagName)
+          ver=${tag#v}
+          cur=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$CASK")
+          if [ "$ver" = "$cur" ]; then echo "already at $ver"; exit 0; fi
+
+          gh release download "$tag" -R Power2All/nanotorrent -p "nanotorrent-$ver.dmg" -O "$RUNNER_TEMP/nt.dmg"
+          sha=$(sha256sum "$RUNNER_TEMP/nt.dmg" | cut -d' ' -f1)
+          sed -i -e "s/^  version \".*\"$/  version \"$ver\"/" \
+                 -e "s/^  sha256 \".*\"$/  sha256 \"$sha\"/" "$CASK"
+          git diff
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "nanotorrent $ver"
+          git push
