@@ -1,6 +1,6 @@
 cask "nanotorrent" do
-  version "0.5.1"
-  sha256 "5ea1a5b0eca8fdd3080689050d6fe5217d064c6ecc7704135a7bb304fba185e3"
+  version "0.5.2"
+  sha256 "8a47287e2d9867acb77715e1296f156ec8cd6c6604a60a96e92d9ce4f8a66746"
 
   url "https://github.com/Power2All/nanotorrent/releases/download/v#{version}/nanotorrent-#{version}.dmg"
   name "NanoTorrent"
